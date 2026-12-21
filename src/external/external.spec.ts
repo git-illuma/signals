@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
 import { computed, external, isSignal, signal } from "../index";
 
 function foreignSource<T>(initial: T) {
@@ -75,7 +75,7 @@ describe("external", () => {
     const src = foreignSource(1);
     const sig = external(src.read, (n) => src.observe(n));
 
-    const spy = vi.fn();
+    const spy = mock();
     sig.subscribe(spy);
     expect(spy).toHaveBeenCalledWith(1);
 
@@ -113,7 +113,7 @@ describe("external", () => {
     expect(sig()).toBe("a");
     src.push("b");
 
-    const spy = vi.fn();
+    const spy = mock();
     sig.subscribe(spy);
     expect(spy).toHaveBeenCalledWith("b");
   });
@@ -124,7 +124,7 @@ describe("external", () => {
       equal: (a, b) => a.n === b.n,
     });
 
-    const spy = vi.fn();
+    const spy = mock();
     sig.subscribe(spy);
     expect(spy).toHaveBeenCalledTimes(1);
 
@@ -153,7 +153,7 @@ describe("external", () => {
 
   it("should not re-read the source on every graph traversal while observed", () => {
     const src = foreignSource(1);
-    const read = vi.fn(src.read);
+    const read = mock(src.read);
     const sig = external(read, (n) => src.observe(n));
 
     sig.subscribe(() => {});
@@ -173,7 +173,7 @@ describe("external", () => {
     const unsub = sig.subscribe(() => {});
     unsub();
 
-    const spy = vi.fn();
+    const spy = mock();
     sig.subscribe(spy);
     expect(src.attachments).toBe(2);
 

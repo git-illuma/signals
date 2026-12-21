@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
 import { computed, linkedSignal, signal } from "./index";
 import { extractState } from "./utils/utils";
 
@@ -23,7 +23,7 @@ describe("reactive graph", () => {
   it("should drop a dependency the computation no longer reads", () => {
     const flag = signal(true);
     const a = signal(1);
-    const spy = vi.fn(() => (flag() ? a() : 0));
+    const spy = mock(() => (flag() ? a() : 0));
     const c = computed(spy);
 
     c.subscribe(() => {});
@@ -54,7 +54,7 @@ describe("reactive graph", () => {
     const a = signal(1);
     const b = computed(() => a() * 10);
     const c = computed(() => a() * 100);
-    const spy = vi.fn(() => b() + c());
+    const spy = mock(() => b() + c());
     const d = computed(spy);
 
     d.subscribe(() => {});
@@ -68,7 +68,7 @@ describe("reactive graph", () => {
 
   it("should not run the computation until the value is needed", () => {
     const a = signal(1);
-    const spy = vi.fn(() => a() * 2);
+    const spy = mock(() => a() * 2);
 
     const c = computed(spy);
     expect(spy).not.toHaveBeenCalled();
@@ -82,7 +82,7 @@ describe("reactive graph", () => {
 
   it("should serve repeated reads from cache while dependencies are unchanged", () => {
     const a = signal(1);
-    const spy = vi.fn(() => ({ n: a() }));
+    const spy = mock(() => ({ n: a() }));
     const c = computed(spy);
 
     const first = c();
@@ -96,7 +96,7 @@ describe("reactive graph", () => {
 
   it("should stop recomputing once the last listener goes away", () => {
     const a = signal(1);
-    const spy = vi.fn(() => a() * 2);
+    const spy = mock(() => a() * 2);
     const c = computed(spy);
 
     const unsub = c.subscribe(() => {});
@@ -110,7 +110,7 @@ describe("reactive graph", () => {
     a.set(3);
     expect(spy).toHaveBeenCalledTimes(whileLive + 1);
 
-    const listener = vi.fn();
+    const listener = mock();
     c.subscribe(listener);
     expect(listener).toHaveBeenCalledWith(6);
   });

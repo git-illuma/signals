@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { computed } from "../computed/computed";
 import { linkedSignal } from "../linked/linked";
 import { signal } from "../signal/signal";

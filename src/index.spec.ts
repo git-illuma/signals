@@ -1,4 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "bun:test";
+
+// A separate bundle shares globalThis with the original without replacing its modules.
+async function loadCopy(): Promise<typeof import("./index")> {
+  const { outputs } = await Bun.build({ entrypoints: [require.resolve("./index")] });
+  const url = URL.createObjectURL(outputs[0]);
+  try {
+    return await import(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 describe("Package Entrypoint", () => {
   describe("Main entrypoint (@illuma/signals)", () => {
@@ -26,7 +37,9 @@ describe("Package Entrypoint", () => {
       expect(typeof mainExports.isSignal).toBe("function");
       expect(typeof mainExports.untracked).toBe("function");
 
-      expect(mainExports.SIGNAL_SYMBOL).toBe(Symbol.for("@illuma/signals/StateSymbol"));
+      expect<symbol>(mainExports.SIGNAL_SYMBOL).toBe(
+        Symbol.for("@illuma/signals/StateSymbol"),
+      );
     });
 
     it("should keep the reactive graph out of the public surface", async () => {
@@ -49,11 +62,10 @@ describe("Package Entrypoint", () => {
 
   describe("Duplicated copies of the package", () => {
     it("should recognise each other's signals", async () => {
-      vi.resetModules();
       const copyA = await import("./index");
 
-      vi.resetModules();
-      const copyB = await import("./index");
+      const copyB = await loadCopy();
+      expect(copyB.signal).not.toBe(copyA.signal);
 
       const fromA = copyA.signal(1);
       const fromB = copyB.signal(2);
@@ -63,11 +75,10 @@ describe("Package Entrypoint", () => {
     });
 
     it("should share dependency tracking across copies", async () => {
-      vi.resetModules();
       const copyA = await import("./index");
 
-      vi.resetModules();
-      const copyB = await import("./index");
+      const copyB = await loadCopy();
+      expect(copyB.signal).not.toBe(copyA.signal);
 
       const source = copyA.signal(1);
       const derived = copyB.computed(() => source() * 2);
@@ -79,11 +90,10 @@ describe("Package Entrypoint", () => {
     });
 
     it("should propagate across copies to a live listener", async () => {
-      vi.resetModules();
       const copyA = await import("./index");
 
-      vi.resetModules();
-      const copyB = await import("./index");
+      const copyB = await loadCopy();
+      expect(copyB.signal).not.toBe(copyA.signal);
 
       const source = copyA.signal("a");
       const derived = copyB.computed(() => source().toUpperCase());
