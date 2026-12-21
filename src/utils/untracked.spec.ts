@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
 import { computed, signal } from "../index";
 import { untracked } from "./untracked";
 
@@ -10,10 +10,10 @@ describe("untracked", () => {
 
   it("should not track dependencies accessed within the callback", () => {
     const a = signal(1);
-    const spy = vi.fn(() => untracked(() => a()));
+    const spy = mock(() => untracked(() => a()));
     const c = computed(spy);
 
-    const listener = vi.fn();
+    const listener = mock();
     c.subscribe(listener);
 
     const initCalls = spy.mock.calls.length;
@@ -41,7 +41,7 @@ describe("untracked", () => {
       return tracked() + untracked(() => untrackedParams());
     });
 
-    const spy = vi.fn();
+    const spy = mock();
     c.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(12);

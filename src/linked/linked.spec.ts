@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
 import { computed, linkedSignal, signal } from "../index";
 import { extractState } from "../utils/utils";
 
@@ -49,7 +49,7 @@ describe("linkedSignal", () => {
     const a = signal(1);
     const linked = linkedSignal(() => a() * 2);
 
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = linked.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(2);
@@ -73,7 +73,7 @@ describe("linkedSignal", () => {
 
   it("should allow custom equality function in linked signal", () => {
     const a = signal(1);
-    const computeSpy = vi.fn(() => a() * 2);
+    const computeSpy = mock(() => a() * 2);
     const linked = linkedSignal({
       source: a,
       computation: computeSpy,
@@ -118,7 +118,7 @@ describe("linkedSignal", () => {
   it("should create a linked signal from a source signal directly", () => {
     const source = signal(1);
     const linked = linkedSignal(source);
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = linked.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(1);
@@ -143,7 +143,7 @@ describe("linkedSignal", () => {
   it("should correctly update value using .update()", () => {
     const source = signal(10);
     const linked = linkedSignal(source);
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = linked.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(10);
@@ -163,7 +163,7 @@ describe("linkedSignal", () => {
     const sum = computed(() => a() + b());
     const linked = linkedSignal(sum);
 
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = linked.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(5);
@@ -183,7 +183,7 @@ describe("linkedSignal", () => {
   it("should not notify listeners if set to equal value", () => {
     const source = signal(1);
     const linked = linkedSignal(source);
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = linked.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(1);
@@ -200,7 +200,7 @@ describe("linkedSignal", () => {
     const linked = linkedSignal(() => `${root()} linked`);
     const readonlySig = linked.asReadonly();
 
-    const listener = vi.fn();
+    const listener = mock();
     const unsub = readonlySig.subscribe(listener);
 
     expect(readonlySig).not.toHaveProperty("set");
@@ -221,10 +221,10 @@ describe("linkedSignal", () => {
   it("should allow tracking listeners", () => {
     const original = signal(0);
     const sig = linkedSignal(() => original() * 2);
-    const listener1 = vi.fn();
-    const listener2 = vi.fn();
-    const cleanup = vi.fn();
-    const tracker = vi.fn().mockImplementation(() => cleanup);
+    const listener1 = mock();
+    const listener2 = mock();
+    const cleanup = mock();
+    const tracker = mock().mockImplementation(() => cleanup);
     const state = extractState(sig);
 
     state.track(tracker);

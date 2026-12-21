@@ -53,8 +53,7 @@ export function resource<TResult, TParams>(
 ): iResourceSignalRef<TResult, TParams>;
 export function resource<TResult, TParams>(
   cfgOrLoader:
-    | iResourceSignalConfig<TResult, TParams>
-    | ResourceLoader<TResult, undefined>,
+    iResourceSignalConfig<TResult, TParams> | ResourceLoader<TResult, undefined>,
 ): iResourceSignalRef<TResult, TParams> {
   const _cfg =
     typeof cfgOrLoader === "function"
@@ -163,15 +162,7 @@ export function resource<TResult, TParams>(
   const dataRef = _dataSignal.asReadonly();
   const isLoadingRef = _isLoading.asReadonly();
 
-  for (const sig of [
-    hasError,
-    hasData,
-
-    state,
-    errorRef,
-    isLoadingRef,
-    dataRef,
-  ]) {
+  for (const sig of [hasError, hasData, state, errorRef, isLoadingRef, dataRef]) {
     extractState(sig).track(_obs);
   }
 

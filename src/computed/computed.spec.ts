@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
 import { computed, signal } from "../index";
 import { extractState } from "../utils/utils";
 
@@ -20,7 +20,7 @@ describe("computed", () => {
   it("should not re-compute if dependencies do not change", () => {
     const a = signal(1);
     const b = signal(2);
-    const computeSpy = vi.fn(() => a() + b());
+    const computeSpy = mock(() => a() + b());
     const sum = computed(computeSpy);
 
     const unsub = sum.subscribe(() => {});
@@ -66,7 +66,7 @@ describe("computed", () => {
     const a = signal(1);
     const b = signal(2);
     const sum = computed(() => a() + b());
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = sum.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(3);
@@ -92,10 +92,10 @@ describe("computed", () => {
   it("should allow custom equality function in computed", () => {
     const a = signal(1);
     const b = signal(2);
-    const computeSpy = vi.fn(() => a() + b());
+    const computeSpy = mock(() => a() + b());
     const sum = computed(computeSpy, { equal: (a, b) => Math.abs(a - b) <= 2 });
 
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = sum.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(3);
@@ -130,7 +130,7 @@ describe("computed", () => {
   it("should stop propagation if new value equals old value", () => {
     const a = signal(1);
     const isBig = computed(() => a() > 5);
-    const spy = vi.fn();
+    const spy = mock();
 
     const unsub = isBig.subscribe(spy);
     expect(spy).toHaveBeenCalledWith(false);
@@ -148,7 +148,7 @@ describe("computed", () => {
 
   it("should unsubscribe from dependencies when has no listeners", () => {
     const a = signal(1);
-    const spy = vi.fn(() => a() * 2);
+    const spy = mock(() => a() * 2);
     const doubleA = computed(spy);
 
     expect(spy).toHaveBeenCalledTimes(0);
@@ -168,10 +168,10 @@ describe("computed", () => {
   it("should allow tracking listeners", () => {
     const original = signal(0);
     const sig = computed(() => original() * 2);
-    const listener1 = vi.fn();
-    const listener2 = vi.fn();
-    const cleanup = vi.fn();
-    const tracker = vi.fn().mockImplementation(() => cleanup);
+    const listener1 = mock();
+    const listener2 = mock();
+    const cleanup = mock();
+    const tracker = mock().mockImplementation(() => cleanup);
     const state = extractState(sig);
 
     state.track(tracker);

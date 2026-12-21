@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
 import { signal } from "../signal/signal";
 import { resource } from "./resource";
 
@@ -6,7 +6,7 @@ const awaiter = () => new Promise((r) => setTimeout(r, 100));
 
 describe("resource", () => {
   it("should initialize with idle state", () => {
-    const loader = vi.fn();
+    const loader = mock();
     const res = resource(loader);
 
     expect(res.state()).toBe("idle");
@@ -17,10 +17,10 @@ describe("resource", () => {
   });
 
   it("should trigger loader on subscribe", async () => {
-    const loader = vi.fn().mockResolvedValue("data");
+    const loader = mock().mockResolvedValue("data");
     const res = resource(loader);
 
-    const listener = vi.fn();
+    const listener = mock();
     const unsub = res.data.subscribe(listener);
 
     expect(loader).toHaveBeenCalledTimes(1);
@@ -42,13 +42,13 @@ describe("resource", () => {
 
   it("should handle loader errors", async () => {
     const error = new Error("fail");
-    const loader = vi.fn().mockRejectedValue(error);
+    const loader = mock().mockRejectedValue(error);
     const res = resource(loader);
 
-    const listener = vi.fn();
+    const listener = mock();
     const unsub1 = res.data.subscribe(listener);
 
-    const onErrorListener = vi.fn();
+    const onErrorListener = mock();
     const unsub2 = res.error.subscribe(onErrorListener);
 
     await awaiter();
@@ -64,9 +64,9 @@ describe("resource", () => {
   });
 
   it("should handle parameters", async () => {
-    const loader = vi
-      .fn()
-      .mockImplementation(({ params }) => Promise.resolve(`Hello ${params}`));
+    const loader = mock().mockImplementation(({ params }) =>
+      Promise.resolve(`Hello ${params}`),
+    );
     const paramsSignal = signal("World");
 
     const res = resource({
@@ -74,7 +74,7 @@ describe("resource", () => {
       loader,
     });
 
-    const listener = vi.fn();
+    const listener = mock();
     const unsub = res.data.subscribe(listener);
 
     await awaiter();
@@ -93,7 +93,7 @@ describe("resource", () => {
 
   it("should support manual refresh", async () => {
     let counter = 0;
-    const loader = vi.fn().mockImplementation(() => Promise.resolve(counter++));
+    const loader = mock().mockImplementation(() => Promise.resolve(counter++));
     const res = resource(loader);
 
     const unsub = res.data.subscribe(() => {});
@@ -109,7 +109,7 @@ describe("resource", () => {
   });
 
   it("should restart the loader when refreshed while already loading", async () => {
-    const loader = vi.fn().mockResolvedValue("data");
+    const loader = mock().mockResolvedValue("data");
     const res = resource(loader);
 
     const unsub = res.data.subscribe(() => {});
@@ -129,7 +129,7 @@ describe("resource", () => {
 
   it("should not let a superseded request write its result", async () => {
     let call = 0;
-    const loader = vi.fn().mockImplementation(() => {
+    const loader = mock().mockImplementation(() => {
       call++;
       const mine = call;
       return new Promise((r) => setTimeout(() => r(`r${mine}`), mine === 1 ? 80 : 10));
@@ -151,7 +151,7 @@ describe("resource", () => {
   });
 
   it("should not report an aborted request as an error", async () => {
-    const loader = vi.fn().mockImplementation(
+    const loader = mock().mockImplementation(
       ({ abortSignal }) =>
         new Promise((_resolve, reject) => {
           abortSignal.addEventListener("abort", () => reject(abortSignal.reason));
@@ -186,7 +186,7 @@ describe("resource", () => {
   it("should hand the loader the last successfully loaded value", async () => {
     const seen: unknown[] = [];
     const params = signal(1);
-    const loader = vi.fn().mockImplementation(({ previousData, params: p }) => {
+    const loader = mock().mockImplementation(({ previousData, params: p }) => {
       seen.push(previousData);
       return Promise.resolve(`v${p}`);
     });
@@ -204,9 +204,7 @@ describe("resource", () => {
 
   it("should keep stale data on params change by default", async () => {
     const params = signal(1);
-    const loader = vi
-      .fn()
-      .mockImplementation(({ params: p }) => Promise.resolve(`v${p}`));
+    const loader = mock().mockImplementation(({ params: p }) => Promise.resolve(`v${p}`));
 
     const res = resource({ params, loader });
     const unsub = res.data.subscribe(() => {});
@@ -225,9 +223,7 @@ describe("resource", () => {
 
   it("should clear data on params change when resetOnParamsChange is set", async () => {
     const params = signal(1);
-    const loader = vi
-      .fn()
-      .mockImplementation(({ params: p }) => Promise.resolve(`v${p}`));
+    const loader = mock().mockImplementation(({ params: p }) => Promise.resolve(`v${p}`));
 
     const res = resource({ params, loader, resetOnParamsChange: true });
     const unsub = res.data.subscribe(() => {});
@@ -247,8 +243,8 @@ describe("resource", () => {
   });
 
   it("should abort the in-flight request on demand", () => {
-    const abortSpy = vi.fn();
-    const loader = vi.fn().mockImplementation(({ abortSignal }) => {
+    const abortSpy = mock();
+    const loader = mock().mockImplementation(({ abortSignal }) => {
       abortSignal.addEventListener("abort", abortSpy);
       return new Promise((r) => setTimeout(r, 10000));
     });
@@ -277,9 +273,9 @@ describe("resource", () => {
   });
 
   it("should abort previous request on new refresh", () => {
-    const abortSpy = vi.fn();
-    const resSpy = vi.fn();
-    const loader = vi.fn().mockImplementation(({ abortSignal }) => {
+    const abortSpy = mock();
+    const resSpy = mock();
+    const loader = mock().mockImplementation(({ abortSignal }) => {
       abortSignal.addEventListener("abort", abortSpy);
       return new Promise((r) => setTimeout(r, 10000));
     });

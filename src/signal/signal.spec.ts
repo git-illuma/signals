@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, mock } from "bun:test";
 import { signal } from "../index";
 import { extractState } from "../utils/utils";
 
@@ -31,8 +31,8 @@ describe("signal", () => {
 
   it("should notify subscribers", () => {
     const sig = signal(0);
-    const spy1 = vi.fn();
-    const spy2 = vi.fn();
+    const spy1 = mock();
+    const spy2 = mock();
 
     const unsub1 = sig.subscribe(spy1);
     const unsub2 = sig.subscribe(spy2);
@@ -53,7 +53,7 @@ describe("signal", () => {
 
   it("should trigger subscribers only when value changes", () => {
     const sig = signal(0);
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = sig.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(0);
@@ -76,7 +76,7 @@ describe("signal", () => {
   it("should not update if same reference value is set by default", () => {
     const obj = { a: 1 };
     const sig = signal(obj);
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = sig.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(obj);
@@ -95,7 +95,7 @@ describe("signal", () => {
 
   it("should allow custom equality function", () => {
     const sig = signal(0, { equal: (a, b) => Math.abs(a - b) < 2 });
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = sig.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(0);
@@ -115,7 +115,7 @@ describe("signal", () => {
 
   it("should allow custom equality function with update", () => {
     const sig = signal(0, { equal: (a, b) => Math.abs(a - b) <= 2 });
-    const spy = vi.fn();
+    const spy = mock();
     const unsub = sig.subscribe(spy);
 
     expect(spy).toHaveBeenCalledWith(0);
@@ -151,7 +151,7 @@ describe("signal", () => {
     const sig = signal("initial");
     const readonlySig = sig.asReadonly();
 
-    const listener = vi.fn();
+    const listener = mock();
     const unsub = readonlySig.subscribe(listener);
 
     expect(readonlySig).not.toHaveProperty("set");
@@ -170,10 +170,10 @@ describe("signal", () => {
 
   it("should allow tracking listeners", () => {
     const sig = signal(0);
-    const listener1 = vi.fn();
-    const listener2 = vi.fn();
-    const cleanup = vi.fn();
-    const tracker = vi.fn().mockImplementation(() => cleanup);
+    const listener1 = mock();
+    const listener2 = mock();
+    const cleanup = mock();
+    const tracker = mock().mockImplementation(() => cleanup);
     const state = extractState(sig);
 
     state.track(tracker);
